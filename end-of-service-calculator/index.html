@@ -90,13 +90,13 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 <h2>Your details</h2>
 <p class="sub">Gratuity is calculated on <b>basic</b> salary only — not gross. Check your contract for the basic figure.</p>
 <label>Monthly basic salary (AED)</label>
-<input id="basic" type="number" inputmode="decimal" placeholder="e.g. 6000">
+<input id="basic" type="number" min="0.01" step="any" required inputmode="decimal" placeholder="e.g. 6000">
 <label>Completed years of service</label>
-<input id="yrs" type="number" inputmode="numeric" placeholder="e.g. 6">
+<input id="yrs" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 6">
 <label>Additional months <span class="hint">— beyond the completed years</span></label>
-<input id="mos" type="number" inputmode="numeric" placeholder="e.g. 4">
+<input id="mos" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 4">
 <label>Unpaid leave taken during service (days) <span class="hint">— optional; does not count towards service</span></label>
-<input id="unpaid" type="number" inputmode="numeric" placeholder="e.g. 0">
+<input id="unpaid" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 0">
 <button class="btn" onclick="eosCalc()">Calculate gratuity →</button>
 </div>
 
@@ -193,6 +193,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 function eNum(id){var e=document.getElementById(id);if(!e)return 0;var v=parseFloat(e.value);return isNaN(v)?0:v;}
 function eMoney(n){return 'AED '+(Math.round(n)).toLocaleString('en-US');}
 function eosCalc(){
+  var fieldIds=["basic","yrs","mos","unpaid"];
+  for(var n=0;n<fieldIds.length;n++){
+    var field=document.getElementById(fieldIds[n]);
+    if(!field.reportValidity()) return;
+  }
   var basic=eNum('basic'), y=eNum('yrs'), m=eNum('mos'), unpaid=eNum('unpaid');
   if(basic<=0){alert('Please enter your monthly basic salary.');return;}
   var service=y+m/12-(unpaid/365);
@@ -225,7 +230,16 @@ function eosCalc(){
   var r=document.getElementById('res'); r.style.display='block'; r.scrollIntoView({behavior:'smooth'});
   window._sum=r.innerText;
 }
-function eosShare(){if(window._sum&&navigator.clipboard){navigator.clipboard.writeText(window._sum);alert('Summary copied.');}}
+async function eosShare(){
+  if(!window._sum) return;
+  try {
+    if(!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('Clipboard not available');
+    await navigator.clipboard.writeText(window._sum);
+    alert('Summary copied.');
+  } catch (_) {
+    alert('Could not copy automatically. Select and copy the result, or use the print option.');
+  }
+}
 </script>
 </body>
 </html>
