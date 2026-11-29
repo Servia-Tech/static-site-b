@@ -102,6 +102,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 <div class="row">
 <div><label>Years of service</label><input id="yrs" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 3"></div>
 <div><label>Extra months</label><input id="mos" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 6"></div>
+<label for="absence">Unpaid absence during employment (days, optional)</label><input id="absence" type="number" min="0" step="1" inputmode="numeric" placeholder="0" aria-describedby="absence-help"><p id="absence-help" class="sub">Enter total service above before subtracting unpaid absence. For this estimate, 365 unpaid days reduce counted service by one year. This does not change unpaid salary owed.</p>
 </div>
 
 <label>How did the job end?</label>
@@ -187,7 +188,7 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 var AED = function(n){return 'AED ' + (Math.round(n)).toLocaleString('en-US');};
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function calc(){
-  var fieldIds=["basic","gross","yrs","mos","leave","pending","notice","deduct"];
+  var fieldIds=["basic","gross","yrs","mos","absence","leave","pending","notice","deduct"];
   for(var n=0;n<fieldIds.length;n++){
     var field=document.getElementById(fieldIds[n]);
     if(!field.reportValidity()) return;
@@ -196,7 +197,15 @@ function calc(){
   if(basic<=0){alert('Please enter your basic monthly salary.');return;}
   var gross=num('gross'); if(gross<=0) gross=basic;
   var yrs=num('yrs'), mos=num('mos');
-  var service=yrs + mos/12;
+  var elapsed=yrs + mos/12, absence=num('absence');
+  var absenceField=document.getElementById('absence');
+  if(absence>Math.floor(elapsed*365)){
+    absenceField.setCustomValidity('Unpaid absence cannot exceed total service.');
+    absenceField.reportValidity();
+    absenceField.setCustomValidity('');
+    return;
+  }
+  var service=elapsed-absence/365;
   var reason=document.getElementById('reason').value;
   var leaveDays=num('leave'), pendingDays=num('pending'), noticeDays=num('notice'), deduct=num('deduct');
 
