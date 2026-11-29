@@ -94,14 +94,14 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 <p class="sub">All figures in AED. Gratuity is calculated on <b>basic</b> salary under UAE law.</p>
 
 <label>Basic monthly salary (AED)<span class="hint"> — the "basic" line on your contract, not total</span></label>
-<input id="basic" type="number" inputmode="decimal" placeholder="e.g. 6000">
+<input id="basic" type="number" min="0.01" step="any" required inputmode="decimal" placeholder="e.g. 6000">
 
 <label>Gross monthly salary (AED)<span class="hint"> — total incl. allowances (used for notice &amp; pending pay). Leave blank to use basic.</span></label>
-<input id="gross" type="number" inputmode="decimal" placeholder="e.g. 10000">
+<input id="gross" type="number" min="0.01" step="any" inputmode="decimal" placeholder="e.g. 10000">
 
 <div class="row">
-<div><label>Years of service</label><input id="yrs" type="number" inputmode="numeric" placeholder="e.g. 3"></div>
-<div><label>Extra months</label><input id="mos" type="number" inputmode="numeric" placeholder="e.g. 6"></div>
+<div><label>Years of service</label><input id="yrs" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 3"></div>
+<div><label>Extra months</label><input id="mos" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 6"></div>
 </div>
 
 <label>How did the job end?</label>
@@ -112,16 +112,16 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 </select>
 
 <label>Unused annual-leave days to encash <span class="hint">(optional)</span></label>
-<input id="leave" type="number" inputmode="numeric" placeholder="e.g. 12">
+<input id="leave" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 12">
 
 <label>Unpaid days still owed to you (pending salary) <span class="hint">(optional)</span></label>
-<input id="pending" type="number" inputmode="numeric" placeholder="e.g. 8">
+<input id="pending" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 8">
 
 <label>Notice pay owed by employer — days <span class="hint">(if terminated without notice; optional)</span></label>
-<input id="notice" type="number" inputmode="numeric" placeholder="e.g. 30">
+<input id="notice" type="number" min="0" step="any" inputmode="numeric" placeholder="e.g. 30">
 
 <label>Deductions (loans/advances owed) — AED <span class="hint">(optional)</span></label>
-<input id="deduct" type="number" inputmode="decimal" placeholder="e.g. 0">
+<input id="deduct" type="number" min="0" step="any" inputmode="decimal" placeholder="e.g. 0">
 
 <button class="btn" onclick="calc()">Calculate my settlement →</button>
 </div>
@@ -187,6 +187,11 @@ footer{text-align:center;color:var(--muted);font-size:12px;padding:24px}
 var AED = function(n){return 'AED ' + (Math.round(n)).toLocaleString('en-US');};
 function num(id){var v=parseFloat(document.getElementById(id).value);return isNaN(v)?0:v;}
 function calc(){
+  var fieldIds=["basic","gross","yrs","mos","leave","pending","notice","deduct"];
+  for(var n=0;n<fieldIds.length;n++){
+    var field=document.getElementById(fieldIds[n]);
+    if(!field.reportValidity()) return;
+  }
   var basic=num('basic');
   if(basic<=0){alert('Please enter your basic monthly salary.');return;}
   var gross=num('gross'); if(gross<=0) gross=basic;
@@ -228,7 +233,16 @@ function calc(){
   document.getElementById('res').scrollIntoView({behavior:'smooth'});
   window._sum='UAE Final Settlement estimate\nGratuity: '+AED(gratuity)+'\nLeave: '+AED(leave)+'\nPending: '+AED(pending)+'\nNotice: '+AED(notice)+'\nDeductions: -'+AED(deduct)+'\nTOTAL: '+AED(total);
 }
-function share(){ if(window._sum){navigator.clipboard&&navigator.clipboard.writeText(window._sum);alert('Summary copied.');}}
+async function share(){
+  if(!window._sum) return;
+  try {
+    if(!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error('Clipboard not available');
+    await navigator.clipboard.writeText(window._sum);
+    alert('Summary copied.');
+  } catch (_) {
+    alert('Could not copy automatically. Select and copy the result, or use the print option.');
+  }
+}
 </script>
 </body>
 </html>
